@@ -10,6 +10,7 @@ if (!ALLOWED_PORTS.includes(PORT)) {
 const BASE = `http://127.0.0.1:${PORT}`;
 const WS_BASE = `ws://127.0.0.1:${PORT}`;
 const stamp = Date.now().toString(36);
+const JWT_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
 async function step(name, fn) {
   try {
@@ -48,7 +49,12 @@ await step('me-verify', async () => {
 });
 
 console.log('\n-- WS connect with token --');
-const ws = new WebSocket(`${WS_BASE}/ws?token=${encodeURIComponent(data.token)}`);
+const rawToken = data.token;
+const token = String(rawToken).replace(/[^A-Za-z0-9._-]/g, '');
+if (token !== rawToken || !JWT_RE.test(token)) {
+  throw new Error('invalid auth token');
+}
+const ws = new WebSocket(`${WS_BASE}/ws?token=${encodeURIComponent(token)}`);
 let closed = false;
 ws.onclose = (ev) => {
   closed = true;

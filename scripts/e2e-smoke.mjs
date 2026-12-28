@@ -12,6 +12,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const WS_BASE = `ws://127.0.0.1:${PORT}`;
 const rand = (n) => Math.floor(Math.random() * n);
 const stripNewlines = (value) => String(value).replace(/[\r\n]/g, ' ');
+const JWT_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
 class Bot {
   constructor(name, user, pass) {
@@ -42,7 +43,13 @@ class Bot {
   }
   connect() {
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(`${WS_BASE}/ws?token=${encodeURIComponent(this.token)}`);
+      const rawToken = this.token;
+      const token = String(rawToken).replace(/[^A-Za-z0-9._-]/g, '');
+      if (token !== rawToken || !JWT_RE.test(token)) {
+        reject(new Error('invalid auth token'));
+        return;
+      }
+      const ws = new WebSocket(`${WS_BASE}/ws?token=${encodeURIComponent(token)}`);
       this.ws = ws;
       ws.onopen = () => resolve();
       ws.onerror = (e) => reject(new Error('ws error'));
