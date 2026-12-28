@@ -12,9 +12,9 @@ const MESSAGE_TYPES = require("../public/MESSAGE_TYPES");
 const Element_ID = require("../public/Element_ID");
 const Troop = require("./Troop");
 app.use(express.static("public"));
-app.get("/"), function (req, res) {
+app.get("/", function (req, res) {
   res.sendFile(__dirname + "/public/index.html");
-};
+});
 const mongoose = require("mongoose");
 const MONGO_URL = process.env.MONGODB_URI || "mongodb://localhost:27017/Proxy_War";
 
@@ -28,7 +28,7 @@ async function connectToMongoDB() {
   }
 }
 
-connectToMongoDB();
+void connectToMongoDB();
 
 //#endregion
 
@@ -109,7 +109,9 @@ wss.on("connection", async (ws) => {
         });
         break;
       case MESSAGE_TYPES.CHAT_MESSAGE:
-        saveChatAndSendMessage(ws, jsonObj);
+        saveChatAndSendMessage(ws, jsonObj).catch((error) => {
+          console.error("Failed to save chat message:", error);
+        });
         //Send the message to all clients
    
         break;
@@ -168,7 +170,9 @@ wss.on("connection", async (ws) => {
       startGame();
     }
     if (attacker && defender) {
-      setDisabled();
+      setDisabled().catch((error) => {
+        console.error("Failed to update players:", error);
+      });
     }
     updateLabel();
     updataWaitingList();
@@ -405,15 +409,10 @@ async function compare(attackerTroop, defenderTroop) {
 
   if (attackerTroop.winAttributes != 0) {
     attackerTroop.funding += attackerTotal;
-  } else {
-    attackerTroop.funding = attackerTroop.funding;
   }
 
   if (defenderTroop.winAttributes != 0) {
     defenderTroop.funding += defenderTotal;
-  }
-  else {
-    defenderTroop.funding = defenderTroop.funding;
   }
   round++;
   state = STATE.ATTACKER_TURN;

@@ -2,8 +2,16 @@
  * E2E 冒煙測試：註冊兩個帳號 → WS 開房 → 打足一場（4回合）→ 驗證終局＋排行榜。
  * 用 node 原生 WebSocket（v22+），零依賴。
  */
-const BASE = `http://127.0.0.1:${process.env.PORT ?? 3210}`;
+// Only local test ports are allowed; PORT comes from the environment.
+const ALLOWED_PORTS = ['3000', '3210', '4000', '5000', '5173', '8080'];
+const PORT = process.env.PORT ?? '3210';
+if (!ALLOWED_PORTS.includes(PORT)) {
+  throw new Error(`Unsupported PORT "${PORT}" (allowed: ${ALLOWED_PORTS.join(', ')})`);
+}
+const BASE = `http://127.0.0.1:${PORT}`;
+const WS_BASE = `ws://127.0.0.1:${PORT}`;
 const rand = (n) => Math.floor(Math.random() * n);
+const stripNewlines = (value) => String(value).replace(/[\r\n]/g, ' ');
 
 class Bot {
   constructor(name, user, pass) {
@@ -34,7 +42,7 @@ class Bot {
   }
   connect() {
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(`ws://127.0.0.1:${process.env.PORT ?? 3210}/ws?token=${encodeURIComponent(this.token)}`);
+      const ws = new WebSocket(`${WS_BASE}/ws?token=${encodeURIComponent(this.token)}`);
       this.ws = ws;
       ws.onopen = () => resolve();
       ws.onerror = (e) => reject(new Error('ws error'));
@@ -126,7 +134,7 @@ async function main() {
   const lb = await (await fetch(`${BASE}/api/leaderboard`)).json();
   const mine = lb.top.filter((u) => [A.user, B.user].includes(u.username));
   console.log('[5] 排行榜：', lb.top.length, '人；本場：',
-    mine.map((m) => `${m.username} ELO=${m.stats?.elo} W=${m.stats?.wins} L=${m.stats?.losses}`).join(', '));
+    mine.map((m) => `${stripNewlines(m.username)} ELO=${m.stats?.elo} W=${m.stats?.wins} L=${m.stats?.losses}`).join(', '));
   if (mine.length !== 2) throw new Error('排行榜未入帳！');
 
   // 聊天冒煙

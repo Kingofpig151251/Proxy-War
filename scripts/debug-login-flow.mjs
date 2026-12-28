@@ -1,7 +1,14 @@
 /**
  * 重現「登入後連線中斷」：完全模擬瀏覽器流程。
  */
-const BASE = `http://127.0.0.1:${process.env.PORT ?? 3210}`;
+// Only local test ports are allowed; PORT comes from the environment.
+const ALLOWED_PORTS = ['3000', '3210', '4000', '5000', '5173', '8080'];
+const PORT = process.env.PORT ?? '3210';
+if (!ALLOWED_PORTS.includes(PORT)) {
+  throw new Error(`Unsupported PORT "${PORT}" (allowed: ${ALLOWED_PORTS.join(', ')})`);
+}
+const BASE = `http://127.0.0.1:${PORT}`;
+const WS_BASE = `ws://127.0.0.1:${PORT}`;
 const stamp = Date.now().toString(36);
 
 async function step(name, fn) {
@@ -41,7 +48,7 @@ await step('me-verify', async () => {
 });
 
 console.log('\n-- WS connect with token --');
-const ws = new WebSocket(`ws://127.0.0.1:${process.env.PORT ?? 3210}/ws?token=${encodeURIComponent(data.token)}`);
+const ws = new WebSocket(`${WS_BASE}/ws?token=${encodeURIComponent(data.token)}`);
 let closed = false;
 ws.onclose = (ev) => {
   closed = true;

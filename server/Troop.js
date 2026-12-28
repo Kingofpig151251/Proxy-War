@@ -15,7 +15,7 @@ class Troop {
     let arms = Number(message.arms);
     let food = Number(message.food);
     let skill = message.skill;
-    if (isNaN(force) || isNaN(arms) || isNaN(food) || force < 0 || arms < 0 || food < 0) {
+    if (Number.isNaN(force) || Number.isNaN(arms) || Number.isNaN(food) || force < 0 || arms < 0 || food < 0) {
       throw new Error('Force, arms, and food must be numeric values and cannot be negative.');
     }
 

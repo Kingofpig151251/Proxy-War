@@ -13,7 +13,18 @@ import { join } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
 const assetsDir = join(root, 'public/assets');
-const base = process.argv[2];
+
+// Optional live check: only loopback HTTP(S) URLs are accepted.
+const ALLOWED_PROTOCOLS = ['http:', 'https:'];
+const ALLOWED_HOSTNAMES = ['localhost', '127.0.0.1', '::1'];
+let base;
+if (process.argv[2]) {
+  const parsed = new URL(process.argv[2]);
+  if (!ALLOWED_PROTOCOLS.includes(parsed.protocol) || !ALLOWED_HOSTNAMES.includes(parsed.hostname)) {
+    throw new Error(`Refusing to request non-local URL: ${parsed.origin}`);
+  }
+  base = parsed;
+}
 
 let failures = 0;
 const fail = (msg) => {
@@ -92,9 +103,9 @@ if (!mainBundle) {
       TypeError,
       RangeError,
       RegExp,
-      parseInt,
-      parseFloat,
-      isNaN,
+      parseInt: Number.parseInt,
+      parseFloat: Number.parseFloat,
+      isNaN: Number.isNaN,
       encodeURIComponent,
       decodeURIComponent,
       Buffer,
